@@ -151,6 +151,7 @@ class Plugin_Command extends CommandWithUpgrade {
 	 * options:
 	 *   - table
 	 *   - csv
+	 *   - count
 	 *   - json
 	 *   - yaml
 	 * ---
@@ -176,6 +177,10 @@ class Plugin_Command extends CommandWithUpgrade {
 	 *     +--------------------+----------+---------+----------------+
 	 *     | wordpress-importer | inactive | 0.5     | 0.5.2          |
 	 *     +--------------------+----------+---------+----------------+
+	 *
+	 *     # Count plugins with an available patch update
+	 *     $ wp plugin check-update --all --patch --format=count
+	 *     1
 	 *
 	 * @subcommand check-update
 	 */
@@ -225,7 +230,11 @@ class Plugin_Command extends CommandWithUpgrade {
 			$items_with_updates = $this->get_minor_or_patch_updates( $items_with_updates, $type, false, true, $this->item_type );
 		}
 
-		if ( empty( $items_with_updates ) ) {
+		// Only the table format prints a message when nothing is found. Other
+		// formats print an empty result, e.g. 0 for count or [] for json.
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+
+		if ( empty( $items_with_updates ) && 'table' === $format ) {
 			if ( $minor ) {
 				WP_CLI::success( 'No minor or patch updates available.' );
 				return;
