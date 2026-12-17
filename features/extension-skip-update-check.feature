@@ -9,7 +9,11 @@ Feature: Skip remote update checks when listing extensions without update fields
           'pre_http_request',
           static function ( $pre, $args, $url ) {
               if ( false !== strpos( $url, 'api.wordpress.org' ) ) {
-                  WP_CLI::warning( 'UPDATE_HTTP_CALLED: ' . $url );
+                  // Ignore Core's admin_init background checks so this test verifies
+                  // CommandWithUpgrade::_list() independently of wp-cli/wp-cli#6524.
+                  if ( ! doing_action( 'admin_init' ) ) {
+                      WP_CLI::warning( 'UPDATE_HTTP_CALLED: ' . $url );
+                  }
                   return [
                       'headers'  => [],
                       'body'     => json_encode( [ 'plugins' => [], 'themes' => [], 'translations' => [], 'no_update' => [] ] ),
@@ -25,7 +29,7 @@ Feature: Skip remote update checks when listing extensions without update fields
       );
       """
 
-    # Listing only non-update fields must not trigger remote api.wordpress.org update checks
+    # Listing only non-update fields or count must not trigger remote api.wordpress.org update checks
     When I run `wp plugin list --field=name`
     Then STDERR should not contain:
       """
@@ -38,7 +42,25 @@ Feature: Skip remote update checks when listing extensions without update fields
       UPDATE_HTTP_CALLED
       """
 
+    When I run `wp plugin list --format=count`
+    Then STDERR should not contain:
+      """
+      UPDATE_HTTP_CALLED
+      """
+
+    When I run `wp plugin list --fields=name,update --skip-update-check`
+    Then STDERR should not contain:
+      """
+      UPDATE_HTTP_CALLED
+      """
+
     When I run `wp theme list --field=name`
+    Then STDERR should not contain:
+      """
+      UPDATE_HTTP_CALLED
+      """
+
+    When I run `wp theme list --format=count`
     Then STDERR should not contain:
       """
       UPDATE_HTTP_CALLED
@@ -49,7 +71,14 @@ Feature: Skip remote update checks when listing extensions without update fields
     Then the return code should be 0
     And STDERR should contain:
       """
-      UPDATE_HTTP_CALLED
+      plugins/update-check/
+      """
+
+    When I try `wp theme list --fields=name,update`
+    Then the return code should be 0
+    And STDERR should contain:
+      """
+      themes/update-check/
       """
 
     # Filtering by update status still performs the update check
@@ -57,5 +86,5 @@ Feature: Skip remote update checks when listing extensions without update fields
     Then the return code should be 0
     And STDERR should contain:
       """
-      UPDATE_HTTP_CALLED
+      plugins/update-check/
       """
