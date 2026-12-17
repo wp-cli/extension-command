@@ -151,3 +151,16 @@ Feature: Check for theme updates
       """
       twentytwelve,inactive,3.0,3.9
       """
+
+  Scenario: Check for theme minor updates when only a newer major release is available
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=3.9 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --minor`
+    Then STDOUT should be:
+      """
+      Success: No minor or patch updates available.
+      """

@@ -161,3 +161,18 @@ Feature: Check for plugin updates
       """
       akismet,inactive,2.5.4,2.6.1
       """
+
+  # Akismet currently requires WordPress 5.8
+  @require-wp-5.8
+  Scenario: Check for plugin minor updates when only a newer major release is available
+    Given a WP install
+    And these installed plugins:
+      """
+      akismet --version=2.6.1 --force
+      """
+
+    When I run `wp plugin check-update akismet --minor`
+    Then STDOUT should be:
+      """
+      Success: No minor or patch updates available.
+      """
