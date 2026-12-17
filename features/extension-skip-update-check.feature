@@ -9,9 +9,9 @@ Feature: Skip remote update checks when listing extensions without update fields
           'pre_http_request',
           static function ( $pre, $args, $url ) {
               if ( false !== strpos( $url, 'api.wordpress.org' ) ) {
-                  // Ignore Core's admin_init background checks so this test verifies
-                  // CommandWithUpgrade::_list() independently of wp-cli/wp-cli#6524.
-                  if ( ! doing_action( 'admin_init' ) ) {
+                  // Ignore Core's admin_init and load-{plugins,themes}.php page-load checks
+                  // so this test verifies CommandWithUpgrade::_list() independently of wp-cli/wp-cli#6525.
+                  if ( ! doing_action( 'admin_init' ) && ! doing_action( 'load-plugins.php' ) && ! doing_action( 'load-themes.php' ) ) {
                       WP_CLI::warning( 'UPDATE_HTTP_CALLED: ' . $url );
                   }
                   return [
