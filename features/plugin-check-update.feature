@@ -97,7 +97,36 @@ Feature: Check for plugin updates
     Given a WP install
 
     When I try `wp plugin check-update invalid-plugin-name`
-    Then STDERR should contain:
+    Then the return code should be 1
+    And STDERR should contain:
       """
       Warning: The 'invalid-plugin-name' plugin could not be found.
+      """
+    And STDERR should contain:
+      """
+      Error: No plugins checked.
+      """
+    And STDOUT should be empty
+
+  @require-wp-5.2
+  Scenario: Check for updates with a mix of valid and invalid plugins
+    Given a WP install
+    And these installed plugins:
+      """
+      wordpress-importer --version=0.5 --force
+      """
+
+    When I try `wp plugin check-update wordpress-importer invalid-plugin-name --format=csv`
+    Then the return code should be 1
+    And STDOUT should contain:
+      """
+      wordpress-importer,inactive,0.5,
+      """
+    And STDERR should contain:
+      """
+      Warning: The 'invalid-plugin-name' plugin could not be found.
+      """
+    And STDERR should contain:
+      """
+      Error: Only checked 1 of 2 plugins.
       """

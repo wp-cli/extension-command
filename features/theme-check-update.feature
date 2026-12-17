@@ -97,7 +97,35 @@ Feature: Check for theme updates
     Given a WP install
 
     When I try `wp theme check-update invalid-theme-name`
-    Then STDERR should contain:
+    Then the return code should be 1
+    And STDERR should contain:
       """
       Warning: The 'invalid-theme-name' theme could not be found.
+      """
+    And STDERR should contain:
+      """
+      Error: No themes checked.
+      """
+    And STDOUT should be empty
+
+  Scenario: Check for updates with a mix of valid and invalid themes
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=1.1 --force
+      """
+
+    When I try `wp theme check-update twentytwelve invalid-theme-name --format=csv`
+    Then the return code should be 1
+    And STDOUT should contain:
+      """
+      twentytwelve,inactive,1.1,
+      """
+    And STDERR should contain:
+      """
+      Warning: The 'invalid-theme-name' theme could not be found.
+      """
+    And STDERR should contain:
+      """
+      Error: Only checked 1 of 2 themes.
       """

@@ -166,6 +166,9 @@ class Theme_Command extends CommandWithUpgrade {
 			return;
 		}
 
+		// Number of requested items that are not installed.
+		$not_found = 0;
+
 		// Force WordPress to check for updates.
 		call_user_func( $this->upgrade_refresh );
 
@@ -175,6 +178,7 @@ class Theme_Command extends CommandWithUpgrade {
 		} else {
 			// Get specific themes and their update info
 			$themes    = $this->fetcher->get_many( $args );
+			$not_found = count( $args ) - count( $themes );
 			$all_items = $this->get_item_list();
 			$items     = [];
 			foreach ( $themes as $theme ) {
@@ -193,18 +197,22 @@ class Theme_Command extends CommandWithUpgrade {
 			}
 		);
 
-		if ( empty( $items_with_updates ) ) {
+		if ( ! empty( $items_with_updates ) ) {
+			// Set default fields for check-update output
+			if ( ! isset( $assoc_args['fields'] ) ) {
+				$assoc_args['fields'] = 'name,status,version,update_version';
+			}
+
+			$formatter = $this->get_formatter( $assoc_args );
+			$formatter->display_items( array_values( $items_with_updates ) );
+		} elseif ( ! $not_found ) {
 			WP_CLI::success( 'All themes are up to date.' );
-			return;
 		}
 
-		// Set default fields for check-update output
-		if ( ! isset( $assoc_args['fields'] ) ) {
-			$assoc_args['fields'] = 'name,status,version,update_version';
+		// Requested items that are not installed have already been reported as warnings.
+		if ( $not_found ) {
+			Utils\report_batch_operation_results( 'theme', 'check', count( $args ), count( $args ) - $not_found, $not_found );
 		}
-
-		$formatter = $this->get_formatter( $assoc_args );
-		$formatter->display_items( array_values( $items_with_updates ) );
 	}
 
 	/**
