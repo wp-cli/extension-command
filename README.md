@@ -734,10 +734,13 @@ wp plugin status [<plugin>]
 Checks for plugin updates without performing them.
 
 ~~~
-wp plugin check-update [<plugin>...] [--all] [--field=<field>] [--fields=<fields>] [--format=<format>]
+wp plugin check-update [<plugin>...] [--all] [--minor] [--patch] [--field=<field>] [--fields=<fields>] [--format=<format>]
 ~~~
 
 Lists the available plugin updates. Similar to `wp core check-update`.
+
+With `--minor` or `--patch`, the available versions are looked up on
+WordPress.org, so plugins that are not hosted there are not listed.
 
 **OPTIONS**
 
@@ -746,6 +749,12 @@ Lists the available plugin updates. Similar to `wp core check-update`.
 
 	[--all]
 		If set, all plugins will be checked for updates.
+
+	[--minor]
+		Only check for minor releases (e.g. from 1.3 to 1.4 instead of 2.0)
+
+	[--patch]
+		Only check for patch releases (e.g. from 1.3 to 1.3.3 instead of 1.4)
 
 	[--field=<field>]
 		Prints the value of a single field for each update.
@@ -777,6 +786,14 @@ Lists the available plugin updates. Similar to `wp core check-update`.
     # List plugins with available updates in JSON format
     $ wp plugin check-update --format=json
     [{"name":"akismet","status":"active","version":"4.1.0","update_version":"4.1.1"}]
+
+    # Check for patch updates only
+    $ wp plugin check-update wordpress-importer --patch
+    +--------------------+----------+---------+----------------+
+    | name               | status   | version | update_version |
+    +--------------------+----------+---------+----------------+
+    | wordpress-importer | inactive | 0.5     | 0.5.2          |
+    +--------------------+----------+---------+----------------+
 
 
 
@@ -1798,10 +1815,13 @@ wp theme status [<theme>]
 Checks for theme updates without performing them.
 
 ~~~
-wp theme check-update [<theme>...] [--all] [--field=<field>] [--fields=<fields>] [--format=<format>]
+wp theme check-update [<theme>...] [--all] [--minor] [--patch] [--field=<field>] [--fields=<fields>] [--format=<format>]
 ~~~
 
 Lists the available theme updates. Similar to `wp core check-update`.
+
+With `--minor` or `--patch`, the available versions are looked up on
+WordPress.org, so themes that are not hosted there are not listed.
 
 **OPTIONS**
 
@@ -1810,6 +1830,12 @@ Lists the available theme updates. Similar to `wp core check-update`.
 
 	[--all]
 		If set, all themes will be checked for updates.
+
+	[--minor]
+		Only check for minor releases (e.g. from 1.3 to 1.4 instead of 2.0)
+
+	[--patch]
+		Only check for patch releases (e.g. from 1.3 to 1.3.3 instead of 1.4)
 
 	[--field=<field>]
 		Prints the value of a single field for each update.
@@ -1841,6 +1867,14 @@ Lists the available theme updates. Similar to `wp core check-update`.
     # List themes with available updates in JSON format
     $ wp theme check-update --format=json
     [{"name":"twentytwelve","status":"inactive","version":"2.0","update_version":"2.1"}]
+
+    # Check for patch updates only
+    $ wp theme check-update twentytwelve --patch
+    +--------------+----------+---------+----------------+
+    | name         | status   | version | update_version |
+    +--------------+----------+---------+----------------+
+    | twentytwelve | inactive | 1.1     | 1.1.1          |
+    +--------------+----------+---------+----------------+
 
 
 
