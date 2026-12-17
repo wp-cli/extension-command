@@ -74,6 +74,18 @@ Feature: Skip remote update checks when listing extensions without update fields
       UPDATE_HTTP_CALLED
       """
 
+    # Cached no_update version validation still runs with --skip-update-check without remote HTTP calls
+    When I run `wp eval '$slug = wp_get_theme()->get_stylesheet(); $t = (object) [ "last_checked" => time(), "checked" => [ $slug => "99.0" ], "response" => [], "no_update" => [ $slug => [ "new_version" => "1.0" ] ] ]; set_site_transient( "update_themes", $t );'`
+    And I run `wp theme list --fields=name,update --skip-update-check`
+    Then STDOUT should contain:
+      """
+      version higher than expected
+      """
+    And STDERR should not contain:
+      """
+      UPDATE_HTTP_CALLED
+      """
+
     # Requesting an update-dependent field still performs the update check
     When I try `wp plugin list --fields=name,update`
     Then the return code should be 0
