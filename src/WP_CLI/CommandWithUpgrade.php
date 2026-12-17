@@ -1250,7 +1250,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 	 * @param string $item_type Item type, either 'plugin' or 'theme'.
 	 * @return array
 	 */
-	private function get_minor_or_patch_updates( $items, $type, $insecure, $require_stable, $item_type ) {
+	protected function get_minor_or_patch_updates( $items, $type, $insecure, $require_stable, $item_type ) {
 		$wp_org_api = new WpOrgApi( [ 'insecure' => $insecure ] );
 		foreach ( $items as $i => $item ) {
 			try {

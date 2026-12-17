@@ -101,3 +101,63 @@ Feature: Check for plugin updates
       """
       Warning: The 'invalid-plugin-name' plugin could not be found.
       """
+
+  Scenario: Error when both --minor and --patch are provided
+    Given a WP install
+
+    When I try `wp plugin check-update --patch --minor --all`
+    Then the return code should be 1
+    And STDERR should be:
+      """
+      Error: --minor and --patch cannot be used together.
+      """
+    And STDOUT should be empty
+
+  @require-wp-5.2
+  Scenario: Check for plugin patch updates
+    Given a WP install
+    And these installed plugins:
+      """
+      wordpress-importer --version=0.5 --force
+      """
+
+    When I run `wp plugin check-update wordpress-importer --patch --format=csv`
+    Then STDOUT should contain:
+      """
+      wordpress-importer,inactive,0.5,0.5.2
+      """
+
+  @require-wp-5.2
+  Scenario: Check for plugin patch updates when only newer minor or major releases are available
+    Given a WP install
+    And these installed plugins:
+      """
+      wordpress-importer --version=0.5.2 --force
+      """
+
+    When I run `wp plugin check-update wordpress-importer --patch`
+    Then STDOUT should be:
+      """
+      Success: No patch updates available.
+      """
+
+    When I run `wp plugin check-update wordpress-importer --format=csv`
+    Then STDOUT should contain:
+      """
+      wordpress-importer,inactive,0.5.2,
+      """
+
+  # Akismet currently requires WordPress 5.8
+  @require-wp-5.8
+  Scenario: Check for plugin minor updates
+    Given a WP install
+    And these installed plugins:
+      """
+      akismet --version=2.5.4 --force
+      """
+
+    When I run `wp plugin check-update akismet --minor --format=csv`
+    Then STDOUT should contain:
+      """
+      akismet,inactive,2.5.4,2.6.1
+      """

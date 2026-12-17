@@ -101,3 +101,53 @@ Feature: Check for theme updates
       """
       Warning: The 'invalid-theme-name' theme could not be found.
       """
+
+  Scenario: Error when both --minor and --patch are provided
+    Given a WP install
+
+    When I try `wp theme check-update --patch --minor --all`
+    Then the return code should be 1
+    And STDERR should be:
+      """
+      Error: --minor and --patch cannot be used together.
+      """
+    And STDOUT should be empty
+
+  Scenario: Check for theme patch updates
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=1.1 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --patch --format=csv`
+    Then STDOUT should contain:
+      """
+      twentytwelve,inactive,1.1,1.1.1
+      """
+
+  Scenario: Check for theme patch updates when only newer minor or major releases are available
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=1.1.1 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --patch`
+    Then STDOUT should be:
+      """
+      Success: No patch updates available.
+      """
+
+  Scenario: Check for theme minor updates
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=3.0 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --minor --format=csv`
+    Then STDOUT should contain:
+      """
+      twentytwelve,inactive,3.0,3.9
+      """
