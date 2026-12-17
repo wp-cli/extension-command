@@ -224,3 +224,26 @@ Feature: Check for theme updates
       """
       []
       """
+
+  @require-wp-4.5
+  Scenario: Print an empty result in non-table formats when --all finds no themes
+    Given a WP install
+    And an empty {THEME_DIR} directory
+
+    When I run `wp theme check-update --all --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp theme check-update --all --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+    When I run `wp theme check-update --all`
+    Then STDOUT should be:
+      """
+      Success: No themes installed.
+      """

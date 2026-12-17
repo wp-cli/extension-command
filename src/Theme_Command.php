@@ -189,6 +189,20 @@ class Theme_Command extends CommandWithUpgrade {
 			WP_CLI::error( '--minor and --patch cannot be used together.' );
 		}
 
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+
+		// Set default fields for check-update output
+		if ( ! isset( $assoc_args['fields'] ) ) {
+			$assoc_args['fields'] = 'name,status,version,update_version';
+		}
+
+		// With --all and nothing installed, there is nothing to check. Non-table
+		// formats print an empty result instead of a success message.
+		if ( $all && 'table' !== $format && ! $this->get_all_themes() ) {
+			$this->get_formatter( $assoc_args )->display_items( [] );
+			return;
+		}
+
 		$args = $this->check_optional_args_and_all( $args, $all );
 		if ( ! $args ) {
 			return;
@@ -233,14 +247,7 @@ class Theme_Command extends CommandWithUpgrade {
 
 		// Only the table format prints a message when nothing is found. Other
 		// formats print an empty result, e.g. 0 for count or [] for json.
-		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
-
 		if ( ! empty( $items_with_updates ) || 'table' !== $format ) {
-			// Set default fields for check-update output
-			if ( ! isset( $assoc_args['fields'] ) ) {
-				$assoc_args['fields'] = 'name,status,version,update_version';
-			}
-
 			$formatter = $this->get_formatter( $assoc_args );
 			$formatter->display_items( array_values( $items_with_updates ) );
 		} elseif ( ! $not_found ) {

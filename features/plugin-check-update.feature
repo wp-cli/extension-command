@@ -245,3 +245,25 @@ Feature: Check for plugin updates
       """
       []
       """
+
+  Scenario: Print an empty result in non-table formats when --all finds no plugins
+    Given a WP install
+    And an empty {PLUGIN_DIR} directory
+
+    When I run `wp plugin check-update --all --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp plugin check-update --all --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+    When I run `wp plugin check-update --all`
+    Then STDOUT should be:
+      """
+      Success: No plugins installed.
+      """
