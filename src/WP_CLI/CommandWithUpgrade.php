@@ -1087,11 +1087,79 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 		}
 	}
 
+	/**
+	 * Fields whose values depend on checking remote update information.
+	 *
+	 * @var string[]
+	 */
+	const UPDATE_DEPENDENT_FIELDS = [
+		'update',
+		'update_version',
+		'update_package',
+		'update_unavailable_reason',
+		'auto_update_indicated',
+		'requires',
+		'requires_php',
+	];
+
+	/**
+	 * Determines whether listing items requires refreshing update information.
+	 *
+	 * Skips the remote update check when `--skip-update-check` is passed or when
+	 * neither the requested output fields nor any active field filters depend on
+	 * update data.
+	 *
+	 * @param array<string, mixed> $assoc_args Associative arguments passed to the list command.
+	 * @return bool
+	 */
+	protected function needs_update_check( $assoc_args ) {
+		if ( false !== Utils\get_flag_value( $assoc_args, 'skip-update-check', false ) ) {
+			return false;
+		}
+
+		// Any filter on an update-dependent field requires fresh update info.
+		foreach ( self::UPDATE_DEPENDENT_FIELDS as $update_field ) {
+			if ( array_key_exists( $update_field, $assoc_args ) ) {
+				return true;
+			}
+		}
+
+		$field = Utils\get_flag_value( $assoc_args, 'field' );
+		if ( is_string( $field ) && '' !== $field ) {
+			return in_array( $field, self::UPDATE_DEPENDENT_FIELDS, true );
+		}
+
+		$fields = Utils\get_flag_value( $assoc_args, 'fields' );
+		if ( ! empty( $fields ) ) {
+			if ( is_array( $fields ) ) {
+				$requested_fields = array_map(
+					static function ( $item ) {
+						return is_scalar( $item ) ? trim( (string) $item ) : '';
+					},
+					$fields
+				);
+			} elseif ( is_scalar( $fields ) ) {
+				$requested_fields = array_map( 'trim', explode( ',', (string) $fields ) );
+			} else {
+				$requested_fields = [];
+			}
+
+			return (bool) array_intersect( $requested_fields, self::UPDATE_DEPENDENT_FIELDS );
+		}
+
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+		if ( in_array( $format, [ 'count', 'ids' ], true ) ) {
+			return false;
+		}
+
+		return (bool) array_intersect( $this->obj_fields, self::UPDATE_DEPENDENT_FIELDS );
+	}
+
 	// phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- Whitelisting to provide backward compatibility to classes possibly extending this class.
 	protected function _list( $_, $assoc_args ) {
 
-		// Force WordPress to check for updates if `--skip-update-check` is not passed.
-		if ( false === Utils\get_flag_value( $assoc_args, 'skip-update-check', false ) ) {
+		// Force WordPress to check for updates only when needed by requested fields or filters.
+		if ( $this->needs_update_check( $assoc_args ) ) {
 			delete_site_transient( $this->upgrade_transient );
 			call_user_func( $this->upgrade_refresh );
 		}
