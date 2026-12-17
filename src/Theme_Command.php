@@ -117,6 +117,9 @@ class Theme_Command extends CommandWithUpgrade {
 	 *
 	 * Lists the available theme updates. Similar to `wp core check-update`.
 	 *
+	 * With `--minor` or `--patch`, the available versions are looked up on
+	 * WordPress.org, so themes that are not hosted there are not listed.
+	 *
 	 * ## OPTIONS
 	 *
 	 * [<theme>...]
@@ -124,6 +127,12 @@ class Theme_Command extends CommandWithUpgrade {
 	 *
 	 * [--all]
 	 * : If set, all themes will be checked for updates.
+	 *
+	 * [--minor]
+	 * : Only check for minor releases (e.g. from 1.3 to 1.4 instead of 2.0)
+	 *
+	 * [--patch]
+	 * : Only check for patch releases (e.g. from 1.3 to 1.3.3 instead of 1.4)
 	 *
 	 * [--field=<field>]
 	 * : Prints the value of a single field for each update.
@@ -156,10 +165,24 @@ class Theme_Command extends CommandWithUpgrade {
 	 *     $ wp theme check-update --format=json
 	 *     [{"name":"twentytwelve","status":"inactive","version":"2.0","update_version":"2.1"}]
 	 *
+	 *     # Check for patch updates only
+	 *     $ wp theme check-update twentytwelve --patch
+	 *     +--------------+----------+---------+----------------+
+	 *     | name         | status   | version | update_version |
+	 *     +--------------+----------+---------+----------------+
+	 *     | twentytwelve | inactive | 1.1     | 1.1.1          |
+	 *     +--------------+----------+---------+----------------+
+	 *
 	 * @subcommand check-update
 	 */
 	public function check_update( $args, $assoc_args ) {
-		$all = Utils\get_flag_value( $assoc_args, 'all', false );
+		$all   = Utils\get_flag_value( $assoc_args, 'all', false );
+		$minor = Utils\get_flag_value( $assoc_args, 'minor', false );
+		$patch = Utils\get_flag_value( $assoc_args, 'patch', false );
+
+		if ( $minor && $patch ) {
+			WP_CLI::error( '--minor and --patch cannot be used together.' );
+		}
 
 		$args = $this->check_optional_args_and_all( $args, $all );
 		if ( ! $args ) {
@@ -197,6 +220,12 @@ class Theme_Command extends CommandWithUpgrade {
 			}
 		);
 
+		// Narrow down to the latest minor or patch release, if requested.
+		if ( $minor || $patch ) {
+			$type               = $minor ? 'minor' : 'patch';
+			$items_with_updates = $this->get_minor_or_patch_updates( $items_with_updates, $type, false, true, $this->item_type );
+		}
+
 		if ( ! empty( $items_with_updates ) ) {
 			// Set default fields for check-update output
 			if ( ! isset( $assoc_args['fields'] ) ) {
@@ -206,7 +235,13 @@ class Theme_Command extends CommandWithUpgrade {
 			$formatter = $this->get_formatter( $assoc_args );
 			$formatter->display_items( array_values( $items_with_updates ) );
 		} elseif ( ! $not_found ) {
-			WP_CLI::success( 'All themes are up to date.' );
+			if ( $minor ) {
+				WP_CLI::success( 'No minor or patch updates available.' );
+			} elseif ( $patch ) {
+				WP_CLI::success( 'No patch updates available.' );
+			} else {
+				WP_CLI::success( 'All themes are up to date.' );
+			}
 		}
 
 		// Requested items that are not installed have already been reported as warnings.
