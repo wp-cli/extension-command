@@ -198,6 +198,9 @@ class Plugin_Command extends CommandWithUpgrade {
 			return;
 		}
 
+		// Number of requested items that are not installed.
+		$not_found = 0;
+
 		// Force WordPress to check for updates.
 		call_user_func( $this->upgrade_refresh );
 
@@ -207,6 +210,7 @@ class Plugin_Command extends CommandWithUpgrade {
 		} else {
 			// Get specific plugins and their update info
 			$plugins   = $this->fetcher->get_many( $args );
+			$not_found = count( $args ) - count( $plugins );
 			$all_items = $this->get_item_list();
 			$items     = [];
 			foreach ( $plugins as $plugin ) {
@@ -234,28 +238,28 @@ class Plugin_Command extends CommandWithUpgrade {
 		// formats print an empty result, e.g. 0 for count or [] for json.
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
 
-		if ( empty( $items_with_updates ) && 'table' === $format ) {
+		if ( ! empty( $items_with_updates ) || 'table' !== $format ) {
+			// Set default fields for check-update output
+			if ( ! isset( $assoc_args['fields'] ) ) {
+				$assoc_args['fields'] = 'name,status,version,update_version';
+			}
+
+			$formatter = $this->get_formatter( $assoc_args );
+			$formatter->display_items( array_values( $items_with_updates ) );
+		} elseif ( ! $not_found ) {
 			if ( $minor ) {
 				WP_CLI::success( 'No minor or patch updates available.' );
-				return;
-			}
-
-			if ( $patch ) {
+			} elseif ( $patch ) {
 				WP_CLI::success( 'No patch updates available.' );
-				return;
+			} else {
+				WP_CLI::success( 'All plugins are up to date.' );
 			}
-
-			WP_CLI::success( 'All plugins are up to date.' );
-			return;
 		}
 
-		// Set default fields for check-update output
-		if ( ! isset( $assoc_args['fields'] ) ) {
-			$assoc_args['fields'] = 'name,status,version,update_version';
+		// Requested items that are not installed have already been reported as warnings.
+		if ( $not_found ) {
+			Utils\report_batch_operation_results( 'plugin', 'check', count( $args ), count( $args ) - $not_found, $not_found );
 		}
-
-		$formatter = $this->get_formatter( $assoc_args );
-		$formatter->display_items( array_values( $items_with_updates ) );
 	}
 
 	/**
