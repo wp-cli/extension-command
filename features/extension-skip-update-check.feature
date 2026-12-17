@@ -48,19 +48,27 @@ Feature: Skip remote update checks when listing extensions without update fields
       UPDATE_HTTP_CALLED
       """
 
+    When I run `wp plugin list --fields=update --format=count`
+    Then STDERR should not contain:
+      """
+      UPDATE_HTTP_CALLED
+      """
+
     When I run `wp plugin list --fields=name,update --skip-update-check`
     Then STDERR should not contain:
       """
       UPDATE_HTTP_CALLED
       """
 
-    When I run `wp theme list --field=name`
+    # Simulate a WordPress < 5.5 (or empty no_update) update_themes transient: local-only theme list must still skip themes_api()
+    When I run `wp eval '$t = (object) [ "last_checked" => time(), "checked" => [ wp_get_theme()->get_stylesheet() => wp_get_theme()->get( "Version" ) ], "response" => [] ]; set_site_transient( "update_themes", $t );'`
+    And I run `wp theme list --field=name`
     Then STDERR should not contain:
       """
       UPDATE_HTTP_CALLED
       """
 
-    When I run `wp theme list --format=count`
+    When I run `wp theme list --fields=update --format=count`
     Then STDERR should not contain:
       """
       UPDATE_HTTP_CALLED

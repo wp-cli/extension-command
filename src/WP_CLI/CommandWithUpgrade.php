@@ -1103,6 +1103,16 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 	];
 
 	/**
+	 * Whether the active `_list()` call requires fresh update metadata.
+	 *
+	 * Defaults to true so direct callers of `get_all_items()` outside `_list()`
+	 * keep full update validation behavior.
+	 *
+	 * @var bool
+	 */
+	protected $list_needs_update_check = true;
+
+	/**
 	 * Determines whether listing items requires refreshing update information.
 	 *
 	 * Skips the remote update check when `--skip-update-check` is passed or when
@@ -1129,6 +1139,11 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 			return in_array( $field, self::UPDATE_DEPENDENT_FIELDS, true );
 		}
 
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+		if ( in_array( $format, [ 'count', 'ids' ], true ) ) {
+			return false;
+		}
+
 		$fields = Utils\get_flag_value( $assoc_args, 'fields' );
 		if ( ! empty( $fields ) ) {
 			if ( is_array( $fields ) ) {
@@ -1147,24 +1162,26 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 			return (bool) array_intersect( $requested_fields, self::UPDATE_DEPENDENT_FIELDS );
 		}
 
-		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
-		if ( in_array( $format, [ 'count', 'ids' ], true ) ) {
-			return false;
-		}
-
 		return (bool) array_intersect( $this->obj_fields, self::UPDATE_DEPENDENT_FIELDS );
 	}
 
 	// phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- Whitelisting to provide backward compatibility to classes possibly extending this class.
 	protected function _list( $_, $assoc_args ) {
 
+		$needs_update_check            = $this->needs_update_check( $assoc_args );
+		$this->list_needs_update_check = $needs_update_check;
+
 		// Force WordPress to check for updates only when needed by requested fields or filters.
-		if ( $this->needs_update_check( $assoc_args ) ) {
+		if ( $needs_update_check ) {
 			delete_site_transient( $this->upgrade_transient );
 			call_user_func( $this->upgrade_refresh );
 		}
 
-		$all_items = $this->get_all_items();
+		try {
+			$all_items = $this->get_all_items();
+		} finally {
+			$this->list_needs_update_check = true;
+		}
 
 		if ( false !== Utils\get_flag_value( $assoc_args, 'recently-active', false ) ) {
 			$all_items = array_filter(

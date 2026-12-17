@@ -45,9 +45,10 @@ trait ParseThemeNameInput {
 	 * Uses the same filter core uses in themes.php to determine which themes
 	 * should be available to manage through the WP_Themes_List_Table class.
 	 *
+	 * @param bool $check_version Whether to validate installed theme versions against remote update info.
 	 * @return array
 	 */
-	private function get_all_themes() {
+	private function get_all_themes( $check_version = true ) {
 		global $wp_version;
 		// Extract the major WordPress version (e.g., "6.3") from the full version string
 		list($wp_core_version) = explode( '-', $wp_version );
@@ -77,7 +78,7 @@ trait ParseThemeNameInput {
 		$all_update_info = $this->get_update_info();
 		$checked_themes  = isset( $all_update_info->checked ) ? $all_update_info->checked : array();
 
-		if ( ! empty( $checked_themes ) ) {
+		if ( $check_version && ! empty( $checked_themes ) ) {
 			foreach ( $checked_themes as $slug => $version ) {
 				$theme_version_info[ $slug ] = $this->is_theme_version_valid( $slug, $version, $all_update_info );
 			}

@@ -577,7 +577,7 @@ class Theme_Command extends CommandWithUpgrade {
 	}
 
 	protected function get_item_list() {
-		return $this->get_all_themes();
+		return $this->get_all_themes( $this->list_needs_update_check );
 	}
 
 	protected function filter_item_list( $items, $args ) {
