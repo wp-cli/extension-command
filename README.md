@@ -769,6 +769,7 @@ WordPress.org, so plugins that are not hosted there are not listed.
 		options:
 		  - table
 		  - csv
+		  - count
 		  - json
 		  - yaml
 		---
@@ -794,6 +795,10 @@ WordPress.org, so plugins that are not hosted there are not listed.
     +--------------------+----------+---------+----------------+
     | wordpress-importer | inactive | 0.5     | 0.5.2          |
     +--------------------+----------+---------+----------------+
+
+    # Count plugins with an available patch update
+    $ wp plugin check-update --all --patch --format=count
+    1
 
 
 
@@ -1850,6 +1855,7 @@ WordPress.org, so themes that are not hosted there are not listed.
 		options:
 		  - table
 		  - csv
+		  - count
 		  - json
 		  - yaml
 		---
@@ -1875,6 +1881,10 @@ WordPress.org, so themes that are not hosted there are not listed.
     +--------------+----------+---------+----------------+
     | twentytwelve | inactive | 1.1     | 1.1.1          |
     +--------------+----------+---------+----------------+
+
+    # Count themes with an available patch update
+    $ wp theme check-update --all --patch --format=count
+    1
 
 
 
