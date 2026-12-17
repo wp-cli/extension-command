@@ -1025,13 +1025,13 @@ class Plugin_Command extends CommandWithUpgrade {
 			$recently_active = [];
 		}
 
+		$all_update_info = $this->get_update_info();
+
 		foreach ( $this->get_all_plugins() as $file => $details ) {
-			$all_update_info = $this->get_update_info();
 			// @phpstan-ignore notIdentical.alwaysTrue
 			$update_info = ( isset( $all_update_info->response[ $file ] ) && null !== $all_update_info->response[ $file ] ) ? (array) $all_update_info->response[ $file ] : null;
 			$name        = Utils\get_plugin_name( $file );
 			$wporg_info  = $this->get_wporg_data( $name );
-			$plugin_data = get_plugin_data( WP_PLUGIN_DIR . '/' . $file, false, false );
 
 			if ( ! isset( $duplicate_names[ $name ] ) ) {
 				$duplicate_names[ $name ] = array();
@@ -1064,11 +1064,11 @@ class Plugin_Command extends CommandWithUpgrade {
 			// requires and requires_php are only provided by the plugins update API in the case of an update available.
 			// For display consistency, get these values from the current plugin file if they aren't in this response
 			if ( null === $requires ) {
-				$requires = ! empty( $plugin_data['RequiresWP'] ) ? $plugin_data['RequiresWP'] : '';
+				$requires = ! empty( $details['RequiresWP'] ) ? $details['RequiresWP'] : '';
 			}
 
 			if ( null === $requires_php ) {
-					$requires_php = ! empty( $plugin_data['RequiresPHP'] ) ? $plugin_data['RequiresPHP'] : '';
+				$requires_php = ! empty( $details['RequiresPHP'] ) ? $details['RequiresPHP'] : '';
 			}
 
 			$duplicate_names[ $name ][] = $file;
