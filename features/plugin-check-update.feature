@@ -205,3 +205,65 @@ Feature: Check for plugin updates
       """
       Success: No minor or patch updates available.
       """
+
+  @require-wp-5.2
+  Scenario: Count plugins with available updates
+    Given a WP install
+    And these installed plugins:
+      """
+      wordpress-importer --version=0.5 --force
+      """
+
+    When I run `wp plugin check-update wordpress-importer --format=count`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+    When I run `wp plugin check-update wordpress-importer --patch --format=count`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+  @require-wp-5.2
+  Scenario: Print an empty result in non-table formats when no updates are available
+    Given a WP install
+    And these installed plugins:
+      """
+      wordpress-importer --version=0.5.2 --force
+      """
+
+    When I run `wp plugin check-update wordpress-importer --patch --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp plugin check-update wordpress-importer --patch --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+  Scenario: Print an empty result in non-table formats when --all finds no plugins
+    Given a WP install
+    And an empty {PLUGIN_DIR} directory
+
+    When I run `wp plugin check-update --all --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp plugin check-update --all --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+    When I run `wp plugin check-update --all`
+    Then STDOUT should be:
+      """
+      Success: No plugins installed.
+      """

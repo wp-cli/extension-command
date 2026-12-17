@@ -192,3 +192,58 @@ Feature: Check for theme updates
       """
       Success: No minor or patch updates available.
       """
+
+  Scenario: Count themes with available updates
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=1.1 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --patch --format=count`
+    Then STDOUT should be:
+      """
+      1
+      """
+
+  Scenario: Print an empty result in non-table formats when no theme updates are available
+    Given a WP install
+    And these installed themes:
+      """
+      twentytwelve --version=1.1.1 --force
+      """
+
+    When I run `wp theme check-update twentytwelve --patch --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp theme check-update twentytwelve --patch --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+  @require-wp-4.5
+  Scenario: Print an empty result in non-table formats when --all finds no themes
+    Given a WP install
+    And an empty {THEME_DIR} directory
+
+    When I run `wp theme check-update --all --format=count`
+    Then STDOUT should be:
+      """
+      0
+      """
+
+    When I run `wp theme check-update --all --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+
+    When I run `wp theme check-update --all`
+    Then STDOUT should be:
+      """
+      Success: No themes installed.
+      """

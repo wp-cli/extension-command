@@ -147,6 +147,7 @@ class Theme_Command extends CommandWithUpgrade {
 	 * options:
 	 *   - table
 	 *   - csv
+	 *   - count
 	 *   - json
 	 *   - yaml
 	 * ---
@@ -173,6 +174,10 @@ class Theme_Command extends CommandWithUpgrade {
 	 *     | twentytwelve | inactive | 1.1     | 1.1.1          |
 	 *     +--------------+----------+---------+----------------+
 	 *
+	 *     # Count themes with an available patch update
+	 *     $ wp theme check-update --all --patch --format=count
+	 *     1
+	 *
 	 * @subcommand check-update
 	 */
 	public function check_update( $args, $assoc_args ) {
@@ -182,6 +187,20 @@ class Theme_Command extends CommandWithUpgrade {
 
 		if ( $minor && $patch ) {
 			WP_CLI::error( '--minor and --patch cannot be used together.' );
+		}
+
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+
+		// Set default fields for check-update output
+		if ( ! isset( $assoc_args['fields'] ) ) {
+			$assoc_args['fields'] = 'name,status,version,update_version';
+		}
+
+		// With --all and nothing installed, there is nothing to check. Non-table
+		// formats print an empty result instead of a success message.
+		if ( $all && 'table' !== $format && ! $this->get_all_themes() ) {
+			$this->get_formatter( $assoc_args )->display_items( [] );
+			return;
 		}
 
 		$args = $this->check_optional_args_and_all( $args, $all );
@@ -226,12 +245,9 @@ class Theme_Command extends CommandWithUpgrade {
 			$items_with_updates = $this->get_minor_or_patch_updates( $items_with_updates, $type, false, true, $this->item_type );
 		}
 
-		if ( ! empty( $items_with_updates ) ) {
-			// Set default fields for check-update output
-			if ( ! isset( $assoc_args['fields'] ) ) {
-				$assoc_args['fields'] = 'name,status,version,update_version';
-			}
-
+		// Only the table format prints a message when nothing is found. Other
+		// formats print an empty result, e.g. 0 for count or [] for json.
+		if ( ! empty( $items_with_updates ) || 'table' !== $format ) {
 			$formatter = $this->get_formatter( $assoc_args );
 			$formatter->display_items( array_values( $items_with_updates ) );
 		} elseif ( ! $not_found ) {
