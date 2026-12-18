@@ -424,6 +424,123 @@ Feature: Update WordPress plugins
       Success: Updated 2 of 2 plugins.
       """
 
+  @require-wp-5.2
+  Scenario: Updating several plugins caches each package
+    Given a WP install
+    And an empty cache
+    And I run `wp plugin delete akismet`
+
+    When I run `wp plugin install health-check --version=1.5.0`
+    And I run `wp plugin install wordpress-importer --version=0.5`
+    And I try `wp plugin update --all`
+    Then STDOUT should not contain:
+      """
+      Using cached file
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 plugins.
+      """
+
+    When I run `wp plugin install health-check --version=1.5.0 --force`
+    And I run `wp plugin install wordpress-importer --version=0.5 --force`
+    And I try `wp plugin update --all`
+    Then STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/plugin/health-check-
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/plugin/wordpress-importer-
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 plugins.
+      """
+
+  # The mu-plugin logs each batch of concurrent requests sent by the HTTP API.
+  @require-wp-7.3
+  Scenario: Updating several plugins downloads their packages concurrently
+    Given a WP install
+    And an empty cache
+    And I run `wp plugin delete akismet`
+    And a wp-content/mu-plugins/log-batch-requests.php file:
+      """
+      <?php
+      add_filter(
+        'http_request_multiple_concurrency',
+        static function ( $concurrency, $requests ) {
+          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+          return $concurrency;
+        },
+        10,
+        2
+      );
+      """
+
+    When I run `wp plugin install health-check --version=1.5.0`
+    And I run `wp plugin install wordpress-importer --version=0.5`
+    And I try `wp plugin update --all`
+    Then STDOUT should contain:
+      """
+      Batch of 2 requests.
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 plugins.
+      """
+
+    # Packages in the cache are not downloaded again, so no batch is sent.
+    When I run `wp plugin install health-check --version=1.5.0 --force`
+    And I run `wp plugin install wordpress-importer --version=0.5 --force`
+    And I try `wp plugin update --all`
+    Then STDOUT should not contain:
+      """
+      Batch of
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/plugin/health-check-
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/plugin/wordpress-importer-
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 plugins.
+      """
+
+  @require-wp-7.3
+  Scenario: Updating a single plugin downloads its package on its own
+    Given a WP install
+    And an empty cache
+    And I run `wp plugin delete akismet`
+    And a wp-content/mu-plugins/log-batch-requests.php file:
+      """
+      <?php
+      add_filter(
+        'http_request_multiple_concurrency',
+        static function ( $concurrency, $requests ) {
+          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+          return $concurrency;
+        },
+        10,
+        2
+      );
+      """
+
+    When I run `wp plugin install wordpress-importer --version=0.5`
+    And I try `wp plugin update --all`
+    Then STDOUT should not contain:
+      """
+      Batch of
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 1 of 1 plugins.
+      """
+
   @require-wp-5.2 @skip-windows
   Scenario: Failed plugin update keeps JSON output parseable
     Given a WP install
