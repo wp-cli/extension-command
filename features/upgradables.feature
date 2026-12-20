@@ -3,7 +3,6 @@ Feature: Manage WordPress themes and plugins
   Background:
     Given an empty cache
 
-  @require-wp-4.5
   Scenario Outline: Installing, upgrading and deleting a theme or plugin
     Given a WP install
     # Akismet ships with WordPress but does not work with older versions we test
@@ -213,7 +212,7 @@ Feature: Manage WordPress themes and plugins
       | theme  | Theme     | storefront              | Storefront              | 1.0.0   | https://wordpress.org/themes/download/storefront.1.0.0.zip             | {CONTENT_DIR}/storefront/style.css                                |
       | plugin | Plugin    | category-checklist-tree | Category Checklist Tree | 1.2     | https://downloads.wordpress.org/plugin/category-checklist-tree.1.2.zip | {CONTENT_DIR}/category-checklist-tree/category-checklist-tree.php |
 
-  @require-wp-4.5 @github-api
+  @github-api
   Scenario Outline: Caches certain GitHub URLs
     Given a WP install
     And I run `wp plugin delete --all`
