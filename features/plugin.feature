@@ -735,7 +735,6 @@ Feature: Manage WordPress plugins
       | name         | title | description                    | file         |
       | db-error.php |       | Custom database error message. | db-error.php |
 
-  @require-wp-4.0
   Scenario Outline: Treat an older or empty no-update version as up to date
     Given a WP install
     And a wp-content/plugins/example/example.php file:
@@ -948,7 +947,6 @@ Feature: Manage WordPress plugins
       5.5
       """
 
-  @require-wp-4.0
   Scenario: Show plugin update as unavailable if it doesn't meet WordPress requirements
     Given a WP install
     And a wp-content/plugins/example/example.php file:
@@ -994,7 +992,6 @@ Feature: Manage WordPress plugins
       Warning: example: This update requires WordPress version 100
       """
 
-  @require-wp-4.0
   Scenario: Show plugin update as unavailable if it has a new version but no update package provided by author
     Given a WP install
     And a wp-content/plugins/example/example.php file:
@@ -1039,7 +1036,6 @@ Feature: Manage WordPress plugins
       """
 
 
-  @require-wp-4.0
   Scenario: Do not report a WordPress requirement when the installed version already meets the update's requirement
     Given a WP install
     And a wp-content/plugins/example/example.php file:
@@ -1089,7 +1085,6 @@ Feature: Manage WordPress plugins
       This update requires WordPress version
       """
 
-  @require-wp-4.0
   Scenario: Show plugin update as unavailable if it doesn't meet PHP requirements
     Given a WP install
     And a wp-content/plugins/example/example.php file:
@@ -1135,7 +1130,6 @@ Feature: Manage WordPress plugins
       Warning: example: This update requires PHP version 100
       """
 
-  @require-wp-4.0
   Scenario: The unavailable reason of one plugin does not leak into other plugins
     Given a WP install
     And a wp-content/plugins/aaa-example/aaa-example.php file:
