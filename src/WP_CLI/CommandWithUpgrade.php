@@ -911,23 +911,23 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 		if ( self::get_skip_flags_in_effect( $this->item_type ) ) {
 			$update_info = $this->get_update_info();
 
-			foreach ( $items as $item_key => $item_info ) {
-				if ( 'none' !== $item_info['update'] || in_array( $item_key, $excluded_ids, true ) ) {
+			foreach ( $items as $candidate_key => $candidate_info ) {
+				if ( 'none' !== $candidate_info['update'] || in_array( $candidate_key, $excluded_ids, true ) ) {
 					continue;
 				}
 
-				$skip_flags = $this->get_skip_flags_affecting_item( $item_info );
+				$skip_flags = $this->get_skip_flags_affecting_item( $candidate_info );
 				if ( ! $skip_flags ) {
 					continue;
 				}
 
-				$update_id = $item_info['update_id'];
+				$update_id = $candidate_info['update_id'];
 				if ( isset( $update_info->response[ $update_id ] ) || isset( $update_info->no_update[ $update_id ] ) ) {
 					continue;
 				}
 
 				$flags_text = implode( ' and ', $skip_flags ) . ( count( $skip_flags ) > 1 ? ' are' : ' is' ) . ' in effect';
-				WP_CLI::warning( "{$item_info['name']}: Could not determine whether an update is available. The {$this->item_type}'s own update mechanism might not have run because {$flags_text}." );
+				WP_CLI::warning( "{$candidate_info['name']}: Could not determine whether an update is available. The {$this->item_type}'s own update mechanism might not have run because {$flags_text}." );
 				++$skipped;
 			}
 		}
