@@ -307,6 +307,90 @@ Feature: Install WordPress plugins
       Error: No plugins installed.
       """
 
+  Scenario: Compare three-part WordPress version requirements when installing a plugin
+    Given a WP install
+    And a wp-content/plugins/example-zero/example-zero.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Zero
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/plugins/example-patch/example-patch.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Patch
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/plugins/example-newer/example-newer.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Newer
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/mu-plugins/mock-plugins-api.php file:
+      """
+      <?php
+      add_action(
+          'wp_loaded',
+          static function () {
+              $GLOBALS['wp_version'] = '6.8.2';
+          }
+      );
+      add_filter(
+          'plugins_api',
+          static function ( $result, $action, $args ) {
+              $requires = [
+                  'example-zero'  => '6.8.0',
+                  'example-patch' => '6.8.1',
+                  'example-newer' => '6.8.3',
+              ];
+              if ( 'plugin_information' !== $action || ! isset( $args->slug, $requires[ $args->slug ] ) ) {
+                  return $result;
+              }
+              return (object) [
+                  'name'          => $args->slug,
+                  'slug'          => $args->slug,
+                  'version'       => '1.0.0',
+                  'requires'      => $requires[ $args->slug ],
+                  'requires_php'  => '5.6',
+                  'download_link' => 'https://example.com/' . $args->slug . '.zip',
+              ];
+          },
+          10,
+          3
+      );
+      """
+
+    When I try `wp plugin install example-zero`
+    Then STDERR should contain:
+      """
+      Warning: example-zero: Plugin already installed.
+      """
+    And the return code should be 0
+
+    When I try `wp plugin install example-patch`
+    Then STDERR should contain:
+      """
+      Warning: example-patch: Plugin already installed.
+      """
+    And the return code should be 0
+
+    When I try `wp plugin install example-newer`
+    Then STDERR should contain:
+      """
+      Warning: example-newer: This plugin does not work with your version of WordPress. Minimum WordPress requirement is 6.8.3
+      """
+    And STDERR should contain:
+      """
+      Error: No plugins installed.
+      """
+
   @less-than-php-7.4 @require-wp-6.6
   Scenario: Can't install plugin that requires a newer version of PHP
     Given a WP install

@@ -145,6 +145,101 @@ Feature: Install WordPress themes
       Error: No themes installed.
       """
 
+  Scenario: Compare three-part WordPress version requirements when installing a theme
+    Given a wp-content/themes/example-zero/style.css file:
+      """
+      /*
+      Theme Name: Example Zero
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-zero/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/themes/example-patch/style.css file:
+      """
+      /*
+      Theme Name: Example Patch
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-patch/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/themes/example-newer/style.css file:
+      """
+      /*
+      Theme Name: Example Newer
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-newer/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/mu-plugins/mock-themes-api.php file:
+      """
+      <?php
+      add_action(
+          'wp_loaded',
+          static function () {
+              $GLOBALS['wp_version'] = '6.8.2';
+          }
+      );
+      add_filter(
+          'themes_api',
+          static function ( $result, $action, $args ) {
+              $requires = [
+                  'example-zero'  => '6.8.0',
+                  'example-patch' => '6.8.1',
+                  'example-newer' => '6.8.3',
+              ];
+              if ( 'theme_information' !== $action || ! isset( $args->slug, $requires[ $args->slug ] ) ) {
+                  return $result;
+              }
+              return (object) [
+                  'name'          => $args->slug,
+                  'slug'          => $args->slug,
+                  'version'       => '1.0.0',
+                  'requires'      => $requires[ $args->slug ],
+                  'requires_php'  => '5.6',
+                  'download_link' => 'https://example.com/' . $args->slug . '.zip',
+              ];
+          },
+          10,
+          3
+      );
+      """
+
+    When I try `wp theme install example-zero`
+    Then STDERR should contain:
+      """
+      Warning: example-zero: Theme already installed.
+      """
+    And the return code should be 0
+
+    When I try `wp theme install example-patch`
+    Then STDERR should contain:
+      """
+      Warning: example-patch: Theme already installed.
+      """
+    And the return code should be 0
+
+    When I try `wp theme install example-newer`
+    Then STDERR should contain:
+      """
+      Warning: example-newer: This theme does not work with your version of WordPress. Minimum WordPress requirement is 6.8.3
+      """
+    And STDERR should contain:
+      """
+      Error: No themes installed.
+      """
+
   @less-than-php-7.4 @require-wp-5.6
   Scenario: Can't install theme that requires a newer version of PHP
     Given a WP install

@@ -166,6 +166,41 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 	}
 
 	/**
+	 * Checks compatibility with the current WordPress version.
+	 *
+	 * Mirrors WordPress core's `is_wp_version_compatible()`, including stripping
+	 * pre-release suffixes and a trailing `.0` from three-part requirements,
+	 * while staying compatible with WordPress < 5.2 and reading the global
+	 * `$wp_version` consistently with `WP_CLI\Utils\wp_version_compare()`.
+	 *
+	 * @param string|false|null $required Minimum required WordPress version.
+	 * @return bool True if the required version is compatible or empty, false otherwise.
+	 *
+	 * @phpstan-assert-if-false non-falsy-string $required
+	 */
+	public static function is_wp_version_compatible( $required ) {
+		if ( empty( $required ) ) {
+			return true;
+		}
+
+		global $wp_version;
+
+		// Strip off any -alpha, -RC, -beta, -src suffixes.
+		list( $version ) = explode( '-', $wp_version );
+
+		$trimmed = trim( $required );
+		if ( '' === $trimmed ) {
+			return true;
+		}
+
+		if ( substr_count( $trimmed, '.' ) > 1 && '.0' === substr( $trimmed, -2 ) ) {
+			$trimmed = substr( $trimmed, 0, -2 );
+		}
+
+		return version_compare( $version, $trimmed, '>=' );
+	}
+
+	/**
 	 * @return class-string<\WP_Upgrader>
 	 */
 	abstract protected function get_upgrader_class( $force );
