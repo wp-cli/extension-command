@@ -94,7 +94,7 @@ class Theme_Download_Command {
 						sprintf(
 							"Can't find the requested theme's version %s in the WordPress.org theme repository (HTTP code %d).",
 							$requested,
-							$head_response->status_code
+							(int) $head_response->status_code
 						)
 					);
 				}
@@ -143,7 +143,7 @@ class Theme_Download_Command {
 			if ( file_exists( $tmp_file ) ) {
 				unlink( $tmp_file );
 			}
-			WP_CLI::error( sprintf( 'Failed to download theme package (HTTP code %d).', $response->status_code ) );
+			WP_CLI::error( sprintf( 'Failed to download theme package (HTTP code %d).', (int) $response->status_code ) );
 		}
 
 		if ( $tmp_file !== $destination_file ) {

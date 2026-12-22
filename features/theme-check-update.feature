@@ -225,7 +225,6 @@ Feature: Check for theme updates
       []
       """
 
-  @require-wp-4.5
   Scenario: Print an empty result in non-table formats when --all finds no themes
     Given a WP install
     And an empty {THEME_DIR} directory

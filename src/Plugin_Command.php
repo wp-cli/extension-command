@@ -1119,7 +1119,7 @@ class Plugin_Command extends CommandWithUpgrade {
 						++$readme_line;
 					}
 
-					$file_obj = null;
+					unset( $readme_obj );
 				}
 			}
 
@@ -1150,7 +1150,7 @@ class Plugin_Command extends CommandWithUpgrade {
 			}
 		}
 
-		foreach ( $duplicate_names as $name => $files ) {
+		foreach ( $duplicate_names as $files ) {
 			if ( count( $files ) <= 1 ) {
 				continue;
 			}

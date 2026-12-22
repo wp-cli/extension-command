@@ -58,7 +58,6 @@ Feature: Update WordPress themes
       Changed file: {THEME_DIR}/twentytwelve/functions.php
       """
 
-  @require-wp-4.5
   Scenario: Not giving a slug on update should throw an error unless --all given
     Given a WP install
     And an empty {THEME_DIR} directory
@@ -275,7 +274,6 @@ Feature: Update WordPress themes
       Success: No themes with server-indicated automatic updates available.
       """
 
-  @require-wp-4.5
   Scenario: Updating all themes should show the name of each theme as it is updated
     Given a WP install
     And an empty wp-content/themes directory

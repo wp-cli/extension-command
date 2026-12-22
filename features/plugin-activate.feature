@@ -66,7 +66,6 @@ Feature: Activate WordPress plugins
       Plugin 'site-secrets' activated.
       """
 
-  @require-php-7
   Scenario: Activating a plugin with no network wide option passes down correct types
     Given a wp-content/plugins/example-plugin.php file:
       """

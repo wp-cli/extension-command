@@ -227,7 +227,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 
 		$padding = $this->get_padding( $items );
 
-		foreach ( $items as $file => $details ) {
+		foreach ( $items as $details ) {
 			if ( 'available' === $details['update'] ) {
 				$line = ' %yU%n';
 			} else {
@@ -736,7 +736,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 				if ( is_wp_error( $response ) ) {
 					$error_msg = $response->get_error_message();
 				} else {
-					$error_msg = sprintf( 'HTTP code %d', $response_code );
+					$error_msg = sprintf( 'HTTP code %d', (int) $response_code );
 				}
 				WP_CLI::error(
 					sprintf(
@@ -911,23 +911,23 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 		if ( self::get_skip_flags_in_effect( $this->item_type ) ) {
 			$update_info = $this->get_update_info();
 
-			foreach ( $items as $item_key => $item_info ) {
-				if ( 'none' !== $item_info['update'] || in_array( $item_key, $excluded_ids, true ) ) {
+			foreach ( $items as $candidate_key => $candidate_info ) {
+				if ( 'none' !== $candidate_info['update'] || in_array( $candidate_key, $excluded_ids, true ) ) {
 					continue;
 				}
 
-				$skip_flags = $this->get_skip_flags_affecting_item( $item_info );
+				$skip_flags = $this->get_skip_flags_affecting_item( $candidate_info );
 				if ( ! $skip_flags ) {
 					continue;
 				}
 
-				$update_id = $item_info['update_id'];
+				$update_id = $candidate_info['update_id'];
 				if ( isset( $update_info->response[ $update_id ] ) || isset( $update_info->no_update[ $update_id ] ) ) {
 					continue;
 				}
 
 				$flags_text = implode( ' and ', $skip_flags ) . ( count( $skip_flags ) > 1 ? ' are' : ' is' ) . ' in effect';
-				WP_CLI::warning( "{$item_info['name']}: Could not determine whether an update is available. The {$this->item_type}'s own update mechanism might not have run because {$flags_text}." );
+				WP_CLI::warning( "{$candidate_info['name']}: Could not determine whether an update is available. The {$this->item_type}'s own update mechanism might not have run because {$flags_text}." );
 				++$skipped;
 			}
 		}
@@ -971,7 +971,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 				Utils\format_items( $assoc_args['format'], $items_to_update, [ 'name', 'status', 'version', 'update_version' ] );
 			} elseif ( ! empty( $assoc_args['format'] ) && 'summary' === $assoc_args['format'] ) {
 				WP_CLI::log( "Available {$this->item_type} updates:" );
-				foreach ( $items_to_update as $item_to_update => $info ) {
+				foreach ( $items_to_update as $info ) {
 					WP_CLI::log( "{$info['title']} update from version {$info['version']} to version {$info['update_version']}" );
 				}
 			} else {
@@ -1046,7 +1046,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 
 		if ( $num_to_update > 0 ) {
 			if ( ! empty( $assoc_args['format'] ) && 'summary' === $assoc_args['format'] ) {
-				foreach ( $items_to_update as $item_to_update => $info ) {
+				foreach ( $items_to_update as $info ) {
 					$message = null !== $result[ $info['update_id'] ] ? 'updated successfully' : 'did not update';
 					WP_CLI::log( "{$info['title']} {$message} from version {$info['version']} to version {$info['update_version']}" );
 				}
@@ -1627,7 +1627,7 @@ abstract class CommandWithUpgrade extends \WP_CLI_Command {
 		if ( $response_code < 200 || $response_code >= 300 ) {
 			return new \WP_Error(
 				'github_api_error',
-				sprintf( 'GitHub API returned unexpected status code: %d', $response_code ),
+				sprintf( 'GitHub API returned unexpected status code: %d', (int) $response_code ),
 				[ 'status' => $response_code ]
 			);
 		}
