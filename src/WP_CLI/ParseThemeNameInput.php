@@ -49,9 +49,8 @@ trait ParseThemeNameInput {
 	 */
 	private function get_all_themes() {
 		global $wp_version;
-		// Extract the major WordPress version (e.g., "6.3") from the full version string
-		list($wp_core_version) = explode( '-', $wp_version );
-		$wp_core_version       = implode( '.', array_slice( explode( '.', $wp_core_version ), 0, 2 ) );
+		// Strip off any -alpha, -RC, -beta, -src suffixes while keeping patch components.
+		list( $wp_core_version ) = explode( '-', $wp_version );
 
 		$items              = array();
 		$theme_version_info = array();
@@ -101,7 +100,14 @@ trait ParseThemeNameInput {
 			$requires_php = isset( $update_info ) && isset( $update_info['requires_php'] ) ? $update_info['requires_php'] : null;
 
 			$compatible_php = empty( $requires_php ) || version_compare( PHP_VERSION, $requires_php, '>=' );
-			$compatible_wp  = empty( $requires ) || version_compare( $wp_version, $requires, '>=' );
+			$compatible_wp  = true;
+			if ( ! empty( $requires ) ) {
+				$normalized_requires = trim( $requires );
+				if ( substr_count( $normalized_requires, '.' ) > 1 && '.0' === substr( $normalized_requires, -2 ) ) {
+					$normalized_requires = substr( $normalized_requires, 0, -2 );
+				}
+				$compatible_wp = '' === $normalized_requires || version_compare( $wp_core_version, $normalized_requires, '>=' );
+			}
 
 			// Reset for each theme so a previous theme's reason does not leak into this row.
 			$update_unavailable_reason = '';

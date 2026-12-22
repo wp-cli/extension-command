@@ -782,6 +782,194 @@ Feature: Manage WordPress themes
       Warning: example: This update requires WordPress version 100
       """
 
+  Scenario: Show theme update as available on a pre-release of the required WordPress version
+    Given a WP install
+    And a wp-content/themes/example/style.css file:
+      """
+      /*
+      Theme Name: example
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/themes/example-newer/style.css file:
+      """
+      /*
+      Theme Name: example-newer
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-newer/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/mu-plugins/mock-wp-version.php file:
+      """
+      <?php
+      add_action(
+          'wp_loaded',
+          static function () {
+              $GLOBALS['wp_version'] = '6.8-beta1';
+          }
+      );
+      """
+    And that HTTP requests to https://api.wordpress.org/themes/update-check/1.1/ will respond with:
+      """
+      HTTP/1.1 200 OK
+
+      {
+        "themes": {
+          "example": {
+            "theme": "example",
+            "new_version": "2.0.0",
+            "requires": "6.8",
+            "requires_php": "5.6"
+          },
+          "example-newer": {
+            "theme": "example-newer",
+            "new_version": "2.0.0",
+            "requires": "6.9",
+            "requires_php": "5.6"
+          }
+        },
+        "translations": [],
+        "no_update": []
+      }
+      """
+
+    When I run `wp theme list --fields=name,update,update_version,requires`
+    Then STDOUT should be a table containing rows:
+      | name          | update      | update_version | requires |
+      | example       | available   | 2.0.0          | 6.8      |
+      | example-newer | unavailable | 2.0.0          | 6.9      |
+
+    When I try `wp theme update example-newer`
+    Then STDERR should contain:
+      """
+      Warning: example-newer: This update requires WordPress version 6.9, but the version installed is 6.8-beta1.
+      """
+
+  Scenario: Compare three-part WordPress version requirements for theme updates
+    Given a WP install
+    And a wp-content/themes/example-zero/style.css file:
+      """
+      /*
+      Theme Name: example-zero
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-zero/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/themes/example-patch/style.css file:
+      """
+      /*
+      Theme Name: example-patch
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-patch/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a wp-content/themes/example-newer/style.css file:
+      """
+      /*
+      Theme Name: example-newer
+      Version: 1.0.0
+      */
+      """
+    And a wp-content/themes/example-newer/index.php file:
+      """
+      <?php
+      // Silence is golden.
+      """
+    And a mock-wp-version.txt file:
+      """
+      6.8.2
+      """
+    And a wp-content/mu-plugins/mock-wp-version.php file:
+      """
+      <?php
+      add_action(
+          'wp_loaded',
+          static function () {
+              $version = file_get_contents( ABSPATH . 'mock-wp-version.txt' );
+              if ( false !== $version ) {
+                  $GLOBALS['wp_version'] = trim( $version );
+              }
+          }
+      );
+      """
+    And that HTTP requests to https://api.wordpress.org/themes/update-check/1.1/ will respond with:
+      """
+      HTTP/1.1 200 OK
+
+      {
+        "themes": {
+          "example-zero": {
+            "theme": "example-zero",
+            "new_version": "2.0.0",
+            "requires": "6.8.0",
+            "requires_php": "5.6"
+          },
+          "example-patch": {
+            "theme": "example-patch",
+            "new_version": "2.0.0",
+            "requires": "6.8.1",
+            "requires_php": "5.6"
+          },
+          "example-newer": {
+            "theme": "example-newer",
+            "new_version": "2.0.0",
+            "requires": "6.8.3",
+            "requires_php": "5.6"
+          }
+        },
+        "translations": [],
+        "no_update": []
+      }
+      """
+
+    When I run `wp theme list --fields=name,update,update_version,requires`
+    Then STDOUT should be a table containing rows:
+      | name          | update      | update_version | requires |
+      | example-zero  | available   | 2.0.0          | 6.8.0    |
+      | example-patch | available   | 2.0.0          | 6.8.1    |
+      | example-newer | unavailable | 2.0.0          | 6.8.3    |
+
+    When I try `wp theme update example-newer`
+    Then STDERR should contain:
+      """
+      Warning: example-newer: This update requires WordPress version 6.8.3, but the version installed is 6.8.2.
+      """
+
+    Given a mock-wp-version.txt file:
+      """
+      6.8-beta1
+      """
+
+    When I run `wp theme list --fields=name,update,update_version,requires`
+    Then STDOUT should be a table containing rows:
+      | name          | update      | update_version | requires |
+      | example-zero  | available   | 2.0.0          | 6.8.0    |
+      | example-patch | unavailable | 2.0.0          | 6.8.1    |
+      | example-newer | unavailable | 2.0.0          | 6.8.3    |
+
+    When I try `wp theme update example-patch`
+    Then STDERR should contain:
+      """
+      Warning: example-patch: This update requires WordPress version 6.8.1, but the version installed is 6.8-beta1.
+      """
+
   Scenario: Show theme update as unavailable if it doesn't meet PHP requirements
     Given a WP install
     And a wp-content/themes/example/style.css file:
