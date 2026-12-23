@@ -295,6 +295,77 @@ Feature: Update WordPress themes
       Success: Updated 2 of 2 themes.
       """
 
+  # The mu-plugin logs each batch of concurrent requests sent by the HTTP API.
+  @require-wp-7.3
+  Scenario: Updating several themes downloads their packages concurrently
+    Given a WP install
+    And an empty cache
+    And an empty wp-content/themes directory
+    And a wp-content/mu-plugins/log-batch-requests.php file:
+      """
+      <?php
+      // Numbers each batch, so that the scenario can tell how many were sent.
+      add_filter(
+        'http_request_multiple_concurrency',
+        static function ( $concurrency, $requests ) {
+          static $batch = 0;
+          ++$batch;
+          WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
+          return $concurrency;
+        },
+        10,
+        2
+      );
+      // Shows that the logger was loaded, for the updates that send no batch.
+      add_action(
+        'upgrader_process_complete',
+        static function () {
+          WP_CLI::log( 'Batch logger loaded.' );
+        }
+      );
+      """
+
+    When I run `wp theme install storefront --version=1.0.0`
+    And I run `wp theme install twentytwelve --version=1.0`
+    And I try `wp theme update --all`
+    Then STDOUT should contain:
+      """
+      Batch 1: 2 requests.
+      """
+    And STDOUT should not contain:
+      """
+      Batch 2:
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 themes.
+      """
+
+    # Packages in the cache are not downloaded again, so no batch is sent.
+    When I run `wp theme install storefront --version=1.0.0 --force`
+    And I run `wp theme install twentytwelve --version=1.0 --force`
+    And I try `wp theme update --all`
+    Then STDOUT should contain:
+      """
+      Batch logger loaded.
+      """
+    And STDOUT should not contain:
+      """
+      Batch 1:
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/theme/storefront-
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/theme/twentytwelve-
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2 of 2 themes.
+      """
+
   Scenario: Skip theme update when theme directory is a VCS checkout
     Given a WP install
     And these installed themes:
