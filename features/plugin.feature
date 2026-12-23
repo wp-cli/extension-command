@@ -1085,6 +1085,104 @@ Feature: Manage WordPress plugins
       This update requires WordPress version
       """
 
+  Scenario: Compare three-part and pre-release WordPress version requirements for unavailable plugin updates
+    Given a WP install
+    And a wp-content/plugins/example-major/example-major.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Major
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/plugins/example-zero/example-zero.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Zero
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/plugins/example-patch/example-patch.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Example Patch
+       * Version: 1.0.0
+       */
+      """
+    And a wp-content/mu-plugins/mock-wp-version.php file:
+      """
+      <?php
+      add_action(
+          'wp_loaded',
+          static function () {
+              $GLOBALS['wp_version'] = '6.8-beta1';
+          }
+      );
+      """
+    And that HTTP requests to https://api.wordpress.org/plugins/update-check/1.1/ will respond with:
+      """
+      HTTP/1.1 200 OK
+
+      {
+        "plugins": [],
+        "translations": [],
+        "no_update": {
+          "example-major/example-major.php": {
+            "id": "w.org/plugins/example-major",
+            "slug": "example-major",
+            "plugin": "example-major/example-major.php",
+            "new_version": "2.0.0",
+            "requires": "6.8",
+            "requires_php": "5.6"
+          },
+          "example-zero/example-zero.php": {
+            "id": "w.org/plugins/example-zero",
+            "slug": "example-zero",
+            "plugin": "example-zero/example-zero.php",
+            "new_version": "2.0.0",
+            "requires": "6.8.0",
+            "requires_php": "5.6"
+          },
+          "example-patch/example-patch.php": {
+            "id": "w.org/plugins/example-patch",
+            "slug": "example-patch",
+            "plugin": "example-patch/example-patch.php",
+            "new_version": "2.0.0",
+            "requires": "6.8.1",
+            "requires_php": "5.6"
+          }
+        }
+      }
+      """
+
+    When I try `wp plugin update example-major`
+    Then STDERR should contain:
+      """
+      Warning: example-major: Update file not provided. Contact author for more details
+      """
+    And STDERR should not contain:
+      """
+      This update requires WordPress version
+      """
+
+    When I try `wp plugin update example-zero`
+    Then STDERR should contain:
+      """
+      Warning: example-zero: Update file not provided. Contact author for more details
+      """
+    And STDERR should not contain:
+      """
+      This update requires WordPress version
+      """
+
+    When I try `wp plugin update example-patch`
+    Then STDERR should contain:
+      """
+      Warning: example-patch: This update requires WordPress version 6.8.1, but the version installed is 6.8-beta1.
+      """
+
   Scenario: Show plugin update as unavailable if it doesn't meet PHP requirements
     Given a WP install
     And a wp-content/plugins/example/example.php file:
