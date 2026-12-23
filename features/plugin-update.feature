@@ -467,14 +467,24 @@ Feature: Update WordPress plugins
     And a wp-content/mu-plugins/log-batch-requests.php file:
       """
       <?php
+      // Numbers each batch, so that the scenario can tell how many were sent.
       add_filter(
         'http_request_multiple_concurrency',
         static function ( $concurrency, $requests ) {
-          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+          static $batch = 0;
+          ++$batch;
+          WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
           return $concurrency;
         },
         10,
         2
+      );
+      // Shows that the logger was loaded, for the updates that send no batch.
+      add_action(
+        'upgrader_process_complete',
+        static function () {
+          WP_CLI::log( 'Batch logger loaded.' );
+        }
       );
       """
 
@@ -483,7 +493,11 @@ Feature: Update WordPress plugins
     And I try `wp plugin update --all`
     Then STDOUT should contain:
       """
-      Batch of 2 requests.
+      Batch 1: 2 requests.
+      """
+    And STDOUT should not contain:
+      """
+      Batch 2:
       """
     And STDOUT should contain:
       """
@@ -494,9 +508,13 @@ Feature: Update WordPress plugins
     When I run `wp plugin install health-check --version=1.5.0 --force`
     And I run `wp plugin install wordpress-importer --version=0.5 --force`
     And I try `wp plugin update --all`
-    Then STDOUT should not contain:
+    Then STDOUT should contain:
       """
-      Batch of
+      Batch logger loaded.
+      """
+    And STDOUT should not contain:
+      """
+      Batch 1:
       """
     And STDOUT should contain:
       """
@@ -519,22 +537,36 @@ Feature: Update WordPress plugins
     And a wp-content/mu-plugins/log-batch-requests.php file:
       """
       <?php
+      // Numbers each batch, so that the scenario can tell how many were sent.
       add_filter(
         'http_request_multiple_concurrency',
         static function ( $concurrency, $requests ) {
-          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+          static $batch = 0;
+          ++$batch;
+          WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
           return $concurrency;
         },
         10,
         2
       );
+      // Shows that the logger was loaded, for the updates that send no batch.
+      add_action(
+        'upgrader_process_complete',
+        static function () {
+          WP_CLI::log( 'Batch logger loaded.' );
+        }
+      );
       """
 
     When I run `wp plugin install wordpress-importer --version=0.5`
     And I try `wp plugin update --all`
-    Then STDOUT should not contain:
+    Then STDOUT should contain:
       """
-      Batch of
+      Batch logger loaded.
+      """
+    And STDOUT should not contain:
+      """
+      Batch 1:
       """
     And STDOUT should contain:
       """
