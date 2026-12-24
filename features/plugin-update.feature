@@ -469,22 +469,22 @@ Feature: Update WordPress plugins
       <?php
       // Numbers each batch, so that the scenario can tell how many were sent.
       add_filter(
-        'http_request_multiple_concurrency',
-        static function ( $concurrency, $requests ) {
-          static $batch = 0;
-          ++$batch;
-          WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
-          return $concurrency;
-        },
-        10,
-        2
+          'http_request_multiple_concurrency',
+          static function ( $concurrency, $requests ) {
+              static $batch = 0;
+              ++$batch;
+              WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
+              return $concurrency;
+          },
+          10,
+          2
       );
       // Shows that the logger was loaded, for the updates that send no batch.
       add_action(
-        'upgrader_process_complete',
-        static function () {
-          WP_CLI::log( 'Batch logger loaded.' );
-        }
+          'upgrader_process_complete',
+          static function () {
+              WP_CLI::log( 'Batch logger loaded.' );
+          }
       );
       """
 
@@ -539,22 +539,22 @@ Feature: Update WordPress plugins
       <?php
       // Numbers each batch, so that the scenario can tell how many were sent.
       add_filter(
-        'http_request_multiple_concurrency',
-        static function ( $concurrency, $requests ) {
-          static $batch = 0;
-          ++$batch;
-          WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
-          return $concurrency;
-        },
-        10,
-        2
+          'http_request_multiple_concurrency',
+          static function ( $concurrency, $requests ) {
+              static $batch = 0;
+              ++$batch;
+              WP_CLI::log( sprintf( 'Batch %d: %d requests.', $batch, count( $requests ) ) );
+              return $concurrency;
+          },
+          10,
+          2
       );
       // Shows that the logger was loaded, for the updates that send no batch.
       add_action(
-        'upgrader_process_complete',
-        static function () {
-          WP_CLI::log( 'Batch logger loaded.' );
-        }
+          'upgrader_process_complete',
+          static function () {
+              WP_CLI::log( 'Batch logger loaded.' );
+          }
       );
       """
 
