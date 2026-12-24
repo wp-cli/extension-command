@@ -164,9 +164,12 @@ Feature: Manage WordPress theme mods
     And a wp-content/mu-plugins/override-theme-mod.php file:
       """
       <?php
-      add_filter( 'pre_set_theme_mod_background_color', function () {
-        return 'ffffff';
-      } );
+      add_filter(
+          'pre_set_theme_mod_background_color',
+          function () {
+              return 'ffffff';
+          }
+      );
       """
 
     When I try `wp theme mod set background_color 123456`
@@ -182,9 +185,12 @@ Feature: Manage WordPress theme mods
     And a wp-content/mu-plugins/filter-theme-mod.php file:
       """
       <?php
-      add_filter( 'theme_mod_background_color', function () {
-        return 'ffffff';
-      } );
+      add_filter(
+          'theme_mod_background_color',
+          function () {
+              return 'ffffff';
+          }
+      );
       """
 
     When I run `wp theme mod set background_color 123456`
