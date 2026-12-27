@@ -49,13 +49,17 @@ Feature: Update WordPress themes
       );
       """
 
+    # WordPress normalizes file paths passed to wp_opcache_invalidate_file with forward slashes.
+    When I run `wp eval "echo wp_normalize_path( get_theme_root() );"`
+    Then save STDOUT as {NORMALIZED_THEME_DIR}
+
     When I run `wp theme install twentytwelve --version=3.0`
     Then STDOUT should not be empty
 
     When I run `wp theme update twentytwelve --require=hook.php`
     Then STDOUT should contain:
       """
-      Changed file: {THEME_DIR}/twentytwelve/functions.php
+      Changed file: {NORMALIZED_THEME_DIR}/twentytwelve/functions.php
       """
 
   Scenario: Not giving a slug on update should throw an error unless --all given

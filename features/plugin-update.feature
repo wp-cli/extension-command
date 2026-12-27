@@ -53,6 +53,10 @@ Feature: Update WordPress plugins
       );
       """
 
+    # WordPress normalizes file paths passed to wp_opcache_invalidate_file with forward slashes.
+    When I run `wp eval "echo wp_normalize_path( WP_PLUGIN_DIR );"`
+    Then save STDOUT as {NORMALIZED_PLUGIN_DIR}
+
     When I run `wp plugin install wordpress-importer --version=0.5 --force`
     Then STDOUT should not be empty
 
@@ -63,11 +67,11 @@ Feature: Update WordPress plugins
       """
     And STDOUT should contain:
       """
-      Changed file: {PLUGIN_DIR}/wordpress-importer/wordpress-importer.php
+      Changed file: {NORMALIZED_PLUGIN_DIR}/wordpress-importer/wordpress-importer.php
       """
     And STDOUT should not contain:
       """
-      Changed file: {PLUGIN_DIR}/wordpress-importer/readme.txt
+      Changed file: {NORMALIZED_PLUGIN_DIR}/wordpress-importer/readme.txt
       """
 
     When I run `wp plugin update wordpress-importer --require=hook.php`
