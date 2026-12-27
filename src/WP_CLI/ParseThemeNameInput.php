@@ -45,9 +45,11 @@ trait ParseThemeNameInput {
 	 * Uses the same filter core uses in themes.php to determine which themes
 	 * should be available to manage through the WP_Themes_List_Table class.
 	 *
+	 * @param bool $allow_remote_version_check Whether remote `themes_api()` fallback calls are allowed when
+	 *                                         validating installed theme versions without cached `no_update` data.
 	 * @return array
 	 */
-	private function get_all_themes() {
+	private function get_all_themes( $allow_remote_version_check = true ) {
 		global $wp_version;
 		// Strip off any -alpha, -RC, -beta, -src suffixes while keeping patch components.
 		list( $wp_core_version ) = explode( '-', $wp_version );
@@ -78,7 +80,7 @@ trait ParseThemeNameInput {
 
 		if ( ! empty( $checked_themes ) ) {
 			foreach ( $checked_themes as $slug => $version ) {
-				$theme_version_info[ $slug ] = $this->is_theme_version_valid( $slug, $version, $all_update_info );
+				$theme_version_info[ $slug ] = $this->is_theme_version_valid( $slug, $version, $all_update_info, $allow_remote_version_check );
 			}
 		}
 
@@ -196,13 +198,15 @@ trait ParseThemeNameInput {
 	 * in `response` for themes with an update and in `no_update` for the others, so this does not
 	 * need a request per theme unless that information is missing.
 	 *
-	 * @param string      $slug        Theme slug.
-	 * @param string      $version     Installed theme version.
-	 * @param object|null $update_info Optional. Value of the `update_themes` site transient.
+	 * @param string      $slug         Theme slug.
+	 * @param string      $version      Installed theme version.
+	 * @param object|null $update_info  Optional. Value of the `update_themes` site transient.
+	 * @param bool        $allow_remote Optional. Whether to fall back to a remote `themes_api()` call
+	 *                                  when `no_update` is absent from `$update_info`. Default true.
 	 *
 	 * @return bool|string Whether the version is valid, or an empty string for themes not on WordPress.org.
 	 */
-	protected function is_theme_version_valid( $slug, $version, $update_info = null ) {
+	protected function is_theme_version_valid( $slug, $version, $update_info = null, $allow_remote = true ) {
 		if ( is_object( $update_info ) && isset( $update_info->no_update ) ) {
 			$latest = null;
 			foreach ( [ 'response', 'no_update' ] as $key ) {
@@ -217,6 +221,10 @@ trait ParseThemeNameInput {
 
 			// Themes that are not on WordPress.org are not part of the update check response.
 			return null === $latest ? '' : ! version_compare( $version, $latest, '>' );
+		}
+
+		if ( ! $allow_remote ) {
+			return '';
 		}
 
 		/**
